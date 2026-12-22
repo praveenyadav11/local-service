@@ -1,6 +1,6 @@
-const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
-  .split(',')
-  .map((o) => o.trim().replace(/\/+$/, ''))
-  .filter(Boolean);
+const allowedOrigins = [
+    'http://localhost:5173',
+    'https://local-servicee.vercel.app'
+];
 
 module.exports = allowedOrigins;

@@ -19,14 +19,20 @@ const allowedOrigins = require('./config/origins');
 const app = express();
 
 app.set('trust proxy', 1);
+
+app.use(cors({
+    origin: allowedOrigins,
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization']
+}));
+
 app.use(helmet());
-app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }));
 app.use(express.json({ limit: '10kb' }));
 
 app.use('/api', apiLimiter);
 app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/register', authLimiter);
-app.use(cors({ origin: allowedOrigins }));
 
 app.get('/', (req, res) => {
   res.status(200).json({ success: true, message: 'ServiceConnect API is running' });

@@ -1,5 +1,4 @@
 require('dotenv').config();
-
 const http = require('http');
 const validateEnv = require('./config/validateEnv');
 
