@@ -109,7 +109,7 @@ const sendList = async (res, filter, page, limit, viewer) => {
     .populate('customer', 'name phone')
     .populate({
       path: 'provider',
-      select: 'city hourlyRate category user',
+      select: 'city hourlyRate pricingType visitCharge category user',
       populate: [
         { path: 'user', select: 'name phone' },
         { path: 'category', select: 'name' },
@@ -273,10 +273,61 @@ const updateBookingStatus = asyncHandler(async (req, res) => {
   });
   res.status(200).json({ success: true, booking });});
 
+
+
+
+  // @desc    Provider sets the final amount for a booking
+// @route   PATCH /api/bookings/:id/amount
+// @access  Provider
+const setFinalAmount = asyncHandler(async (req, res) => {
+  const { amount } = req.body;
+
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+    throw new AppError('Invalid booking id', 400);
+  }
+  if (typeof amount !== 'number' || !Number.isFinite(amount) || amount < 1 || amount > 1000000) {
+    throw new AppError('amount must be a number between 1 and 1000000', 400);
+  }
+
+  const booking = await Booking.findById(req.params.id).populate('provider', 'user pricingType');
+  if (!booking || !booking.provider || !booking.provider.user.equals(req.user._id)) {
+    throw new AppError('Booking not found', 404);
+  }
+  if ((booking.provider.pricingType || 'hourly') === 'hourly') {
+    throw new AppError('You charge a fixed hourly rate, so no final amount is needed', 400);
+  }
+  if (!['confirmed', 'completed'].includes(booking.status)) {
+    throw new AppError('You can set the amount once the booking is confirmed', 400);
+  }
+
+  const paid = await Payment.findOne({ booking: booking._id, status: 'paid' });
+  if (paid) {
+    throw new AppError('This booking is already paid, so the amount cannot change', 409);
+  }
+
+  booking.finalAmount = Math.round(amount * 100) / 100;
+  await booking.save();
+
+  emitToUser(booking.customer, 'booking:status', {
+    bookingId: booking._id,
+    status: booking.status,
+    date: booking.date,
+    startTime: booking.startTime,
+  });
+  await notifyUser({
+    userId: booking.customer,
+    type: 'booking_status',
+    message: `Final amount for your booking on ${booking.date} is ₹${booking.finalAmount}`,
+    bookingId: booking._id,
+  });
+
+  res.status(200).json({ success: true, finalAmount: booking.finalAmount });
+});
 module.exports = {
   createBooking,
   getMyBookings,
   getProviderBookings,
   getBookingById,
   updateBookingStatus,
+  setFinalAmount
 };

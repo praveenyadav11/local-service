@@ -2,7 +2,7 @@ import { useState } from "react";
 import api from "../api/axios";
 import { useAuth } from "../context/AuthContext";
 
-function PayButton({ bookingId, onDone }) {
+function PayButton({ bookingId,amount, onDone }) {
   const { user } = useAuth();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -64,7 +64,7 @@ function PayButton({ bookingId, onDone }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <button onClick={handlePay} disabled={busy} className="btn-primary">
-        {busy ? "Processing..." : "Pay now"}
+        {busy ? "Processing..." : amount ? `Pay ₹${amount}` : "Pay now"}{" "}
       </button>
       <button onClick={handleCash} disabled={busy} className="btn-secondary">
         Pay cash after service

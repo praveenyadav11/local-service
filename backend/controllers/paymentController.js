@@ -14,6 +14,14 @@ const getRazorpay = () =>
     key_secret: process.env.RAZORPAY_KEY_SECRET,
   });
 
+  const amountFor = (booking, provider) => {
+  if ((provider.pricingType || 'hourly') === 'hourly') return provider.hourlyRate;
+  if (!booking.finalAmount) {
+    throw new AppError('The provider has not entered the final amount yet', 400);
+  }
+  return booking.finalAmount;
+};
+
 const loadOwnConfirmedBooking = async (bookingId, userId) => {
   if (typeof bookingId !== 'string' || !mongoose.Types.ObjectId.isValid(bookingId)) {
     throw new AppError('Valid bookingId is required', 400);
@@ -22,8 +30,8 @@ const loadOwnConfirmedBooking = async (bookingId, userId) => {
   if (!booking || !booking.customer.equals(userId)) {
     throw new AppError('Booking not found', 404);
   }
-  if (booking.status !== 'confirmed') {
-    throw new AppError('Only a confirmed booking can be paid', 400);
+   if (!['confirmed', 'completed'].includes(booking.status)) {
+    throw new AppError('Only a confirmed or completed booking can be paid', 400);
   }
   return booking;
 };
@@ -42,7 +50,7 @@ const createOrder = asyncHandler(async (req, res) => {
   const provider = await ProviderProfile.findById(booking.provider);
   if (!provider) throw new AppError('Provider not found', 404);
 
-  const amount = provider.hourlyRate;
+  const amount = amountFor(booking, provider);
 
   const order = await getRazorpay().orders.create({
     amount: Math.round(amount * 100),
@@ -167,18 +175,22 @@ const chooseCash = asyncHandler(async (req, res) => {
   const provider = await ProviderProfile.findById(booking.provider);
   if (!provider) throw new AppError('Provider not found', 404);
 
+   const amount = amountFor(booking, provider);
+
   const payment =
     existing ||
     new Payment({
       booking: booking._id,
       customer: req.user._id,
       provider: booking.provider,
-      amount: provider.hourlyRate,
+      amount,
     });
 
+  payment.amount = amount;
   payment.method = 'cash';
   payment.status = 'created';
   await payment.save();
+
 
   await notifyUser({
     userId: provider.user,

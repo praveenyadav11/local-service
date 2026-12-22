@@ -17,6 +17,7 @@ import {
 import useBookings from "../hooks/useBookings";
 import BookingList from "../components/BookingList";
 import StatTile from "../components/StatTile";
+import AmountForm from "../components/AmountForm";
 import api from "../api/axios";
 import { useAuth } from "../context/AuthContext";
 
@@ -68,27 +69,42 @@ function ProviderDashboard() {
     }
   };
 
-  const renderExtra = (b) => {
-    if (b.payment?.status === "paid" || received.includes(b._id)) {
-      return (
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 ring-1 ring-inset ring-emerald-200">
-          <CheckCircle2 className="h-4 w-4" /> Paid (
-          {b.payment?.method || "cash"})
-        </span>
-      );
-    }
-    if (b.payment?.method === "cash") {
-      return (
-        <button
-          onClick={() => markReceived(b._id)}
-          className="btn-secondary gap-1.5"
-        >
-          <Banknote className="h-4 w-4 text-emerald-600" /> Cash received
-        </button>
-      );
-    }
-    return null;
-  };
+   const needsAmount =
+     profile && (profile.pricingType || "hourly") !== "hourly";
+
+   const renderExtra = (b) => {
+     const paid = b.payment?.status === "paid" || received.includes(b._id);
+
+     return (
+       <>
+         {needsAmount &&
+           ["confirmed", "completed"].includes(b.status) &&
+           !paid && (
+             <AmountForm
+               key={`${b._id}-${b.finalAmount || 0}`}
+               booking={b}
+               onSaved={data.load}
+             />
+           )}
+
+         {paid && (
+           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 ring-1 ring-inset ring-emerald-200">
+             <CheckCircle2 className="h-4 w-4" /> Paid (
+             {b.payment?.method || "cash"})
+           </span>
+         )}
+
+         {!paid && b.payment?.method === "cash" && (
+           <button
+             onClick={() => markReceived(b._id)}
+             className="btn-secondary gap-1.5"
+           >
+             <Banknote className="h-4 w-4 text-emerald-600" /> Cash received
+           </button>
+         )}
+       </>
+     );
+   };
 
   const phoneBanner = !user?.phone && (
     <Link

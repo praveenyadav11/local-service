@@ -9,6 +9,8 @@ import {
   BadgeCheck,
   Ban,
 } from "lucide-react";
+import { IndianRupee } from "lucide-react";
+import { bookingAmount } from "../utils/pricing";
 import ContactActions from "./ContactActions";
 const STATUS = {
   pending: {
@@ -119,6 +121,11 @@ function BookingCard({ booking, role, onStatusChange, busy, children }) {
       : booking.customer?.phone;
 
 
+  const amount = bookingAmount(
+    booking,
+    role === "customer" ? booking.provider : null,
+  );
+
   return (
     <article className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md">
       <span className={`absolute inset-y-0 left-0 w-1 ${st.bar}`} />
@@ -158,6 +165,12 @@ function BookingCard({ booking, role, onStatusChange, busy, children }) {
             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-indigo-500" />{" "}
             {booking.address}
           </p>
+          {amount && (
+            <p className="flex items-start gap-2 font-semibold text-[#172033] sm:col-span-2">
+              <IndianRupee className="mt-0.5 h-4 w-4 shrink-0 text-indigo-500" />{" "}
+              {amount.text}
+            </p>
+          )}
           {booking.notes && (
             <p className="flex items-start gap-2 rounded-lg bg-slate-50 px-3 py-2 text-slate-500 sm:col-span-2">
               <StickyNote className="mt-0.5 h-4 w-4 shrink-0" /> {booking.notes}
@@ -176,7 +189,6 @@ function BookingCard({ booking, role, onStatusChange, busy, children }) {
             </p>
           )
         )}
-
       </div>
 
       {hasFooter && (

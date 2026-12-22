@@ -25,11 +25,22 @@ const providerProfileSchema = new mongoose.Schema(
       max: [60, 'Experience seems too high'],
       default: 0,
     },
+      pricingType: {
+      type: String,
+      enum: ['hourly', 'visit_quote', 'on_request'],
+      default: 'hourly',
+    },
     hourlyRate: {
       type: Number,
-      required: [true, 'Hourly rate is required'],
       min: [0, 'Hourly rate cannot be negative'],
+      default: 0,
     },
+    visitCharge: {
+      type: Number,
+      min: [0, 'Visit charge cannot be negative'],
+      default: 0,
+    },
+    
     city: {
       type: String,
       required: [true, 'City is required'],

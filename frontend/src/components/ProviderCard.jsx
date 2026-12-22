@@ -9,7 +9,7 @@ import {
   Star,
 } from "lucide-react";
 import api from "../api/axios";
-
+import { priceLabel } from "../utils/pricing";
 const GRADIENTS = [
   "from-indigo-500 to-violet-600",
   "from-violet-500 to-fuchsia-600",
@@ -73,6 +73,7 @@ function ProviderCard({ provider }) {
   const name = provider.user?.name || "Provider";
   const hasRating = provider.ratingCount > 0;
   const profilePath = `/providers/${provider._id}`;
+    const price = priceLabel(provider);
 
   return (
     <article className="group flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-indigo-200 hover:shadow-xl hover:shadow-indigo-100/60">
@@ -144,12 +145,22 @@ function ProviderCard({ provider }) {
 
       <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4">
         <div>
-          <p className="text-xs font-medium text-slate-500">Starting at</p>
+          <p className="text-xs font-medium text-slate-500">{price.kicker}</p>
           <p className="text-xl font-extrabold text-[#172033]">
-            ₹{provider.hourlyRate}
-            <span className="text-sm font-medium text-slate-500">/hr</span>
+            {price.main}
+            {price.unit && (
+              <span className="text-sm font-medium text-slate-500">
+                {price.unit}
+              </span>
+            )}
           </p>
+          {price.sub && (
+            <p className="text-[11px] font-medium text-slate-500">
+              {price.sub}
+            </p>
+          )}
         </div>
+
         <div className="flex items-center gap-1.5">
           <Clock className="h-4 w-4 text-slate-400" />
           <Availability providerId={provider._id} />

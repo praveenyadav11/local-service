@@ -16,6 +16,8 @@ import ReviewForm from "../components/ReviewForm";
 import PayButton from "../components/PayButton";
 import api from "../api/axios";
 
+import { bookingAmount } from "../utils/pricing";
+
 // function StatTile({ icon: Icon, label, value, tone }) {
 //   return (
 //     <div className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -72,9 +74,23 @@ function MyBookings() {
     const paid = paidIds.includes(b._id);
     return (
       <>
-        {b.status === "confirmed" && !paid && (
-          <PayButton bookingId={b._id} onDone={loadPayments} />
-        )}
+        {["confirmed", "completed"].includes(b.status) &&
+          !paid &&
+          (() => {
+            const a = bookingAmount(b, b.provider);
+            return a?.ready ? (
+              <PayButton
+                bookingId={b._id}
+                amount={a.amount}
+                onDone={loadPayments}
+              />
+            ) : (
+              <span className="rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-200">
+                Waiting for the provider to enter the final amount
+              </span>
+            );
+          })()}
+
         {paid && (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 ring-1 ring-inset ring-emerald-200">
             <CheckCircle2 className="h-4 w-4" /> Paid

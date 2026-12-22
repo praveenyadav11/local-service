@@ -38,6 +38,13 @@ const bookingSchema = new mongoose.Schema(
       maxlength: [300, 'Notes cannot exceed 300 characters'],
       default: '',
     },
+        finalAmount: {
+      type: Number,
+      min: [1, 'Amount must be at least 1'],
+      max: [1000000, 'Amount is too high'],
+      default: null,
+    },
+    
     status: {
       type: String,
       enum: ['pending', 'confirmed', 'rejected', 'cancelled', 'completed'],

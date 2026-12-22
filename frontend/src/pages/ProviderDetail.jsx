@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
+import { priceLabel } from "../utils/pricing";
 import {
   ArrowLeft,
   BadgeCheck,
@@ -171,6 +172,7 @@ function ProviderDetail() {
   const name = provider.user?.name || "Provider";
   const hasRating = provider.ratingCount > 0;
   const days = nextDays(7);
+    const price = priceLabel(provider);
   const selectedSlot = slots.find((s) => s.startTime === selected);
 
   return (
@@ -232,11 +234,8 @@ function ProviderDetail() {
               </div>
 
               <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <Stat
-                  icon={IndianRupee}
-                  label="Rate"
-                  value={`₹${provider.hourlyRate}/hr`}
-                />
+                <Stat icon={IndianRupee} label="Rate" value={price.short} />
+
                 <Stat
                   icon={Briefcase}
                   label="Experience"
@@ -333,15 +332,23 @@ function ProviderDetail() {
           <div className="flex items-end justify-between">
             <div>
               <p className="text-xs font-semibold text-slate-500">
-                Starting at
+                {price.kicker}
               </p>
               <p className="text-3xl font-extrabold text-[#172033]">
-                ₹{provider.hourlyRate}
-                <span className="text-base font-medium text-slate-500">
-                  /hr
-                </span>
+                {price.main}
+                {price.unit && (
+                  <span className="text-base font-medium text-slate-500">
+                    {price.unit}
+                  </span>
+                )}
               </p>
+              {price.sub && (
+                <p className="text-xs font-medium text-slate-500">
+                  {price.sub}
+                </p>
+              )}
             </div>
+
             {hasRating && (
               <span className="inline-flex items-center gap-1 text-sm font-bold text-[#172033]">
                 <Star className="h-4 w-4 fill-amber-400 text-amber-400" />{" "}
@@ -494,10 +501,23 @@ function ProviderDetail() {
                     </b>
                   </div>
                   <div className="flex justify-between border-t border-slate-200 pt-1.5 text-slate-600">
-                    <span>Total (1 hour)</span>
-                    <b className="text-base text-[#172033]">
-                      ₹{provider.hourlyRate}
-                    </b>
+                    {price.type === "hourly" ? (
+                      <>
+                        <span>Total (1 hour)</span>
+                        <b className="text-base text-[#172033]">
+                          ₹{provider.hourlyRate}
+                        </b>
+                      </>
+                    ) : (
+                      <>
+                        <span>Price</span>
+                        <b className="text-right text-[#172033]">
+                          {price.main === "On request"
+                            ? "On request"
+                            : `${price.main} visit, then quote`}
+                        </b>
+                      </>
+                    )}
                   </div>
                 </div>
 
@@ -514,7 +534,7 @@ function ProviderDetail() {
                   )}
                 </button>
                 <p className="text-center text-xs text-slate-400">
-                  You pay after the provider confirms your request.
+                  {price.payNote}
                 </p>
               </form>
             )

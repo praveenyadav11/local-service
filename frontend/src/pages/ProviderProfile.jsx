@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { PRICING_TYPES, priceLabel } from "../utils/pricing";
 import {
   AlertCircle,
   ArrowRight,
@@ -51,6 +52,8 @@ function ProviderProfile() {
     city: "",
     latitude: "",
     longitude: "",
+    pricingType: 'hourly',
+     visitCharge: '',
   });
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -73,10 +76,12 @@ function ProviderProfile() {
           category: p.category?._id || "",
           bio: p.bio || "",
           experienceYears: p.experienceYears,
-          hourlyRate: p.hourlyRate,
+          hourlyRate: p.hourlyRate || "",
           city: p.city,
           latitude: p.location?.coordinates?.[1] ?? "",
           longitude: p.location?.coordinates?.[0] ?? "",
+          pricingType: p.pricingType || "hourly",
+          visitCharge: p.visitCharge ?? "",
         });
       })
       .catch(() => setExists(false))
@@ -124,13 +129,18 @@ function ProviderProfile() {
       return;
     }
 
-    const body = {
-      category: form.category,
-      bio: form.bio,
-      experienceYears: Number(form.experienceYears),
-      hourlyRate: Number(form.hourlyRate),
-      city: form.city.trim(),
-    };
+      const body = {
+        category: form.category,
+        bio: form.bio,
+        experienceYears: Number(form.experienceYears),
+        city: form.city.trim(),
+        pricingType: form.pricingType,
+      };
+      if (form.pricingType === "hourly")
+        body.hourlyRate = Number(form.hourlyRate);
+      if (form.pricingType === "visit_quote")
+        body.visitCharge = Number(form.visitCharge || 0);
+
     if (hasLat && hasLng) {
       body.latitude = Number(form.latitude);
       body.longitude = Number(form.longitude);
@@ -227,23 +237,73 @@ function ProviderProfile() {
                 </select>
               </label>
 
+              <div className="space-y-2">
+                <span className={label}>How do you charge?</span>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {PRICING_TYPES.map((t) => {
+                    const active = form.pricingType === t.value;
+                    return (
+                      <button
+                        type="button"
+                        key={t.value}
+                        onClick={() =>
+                          setForm({ ...form, pricingType: t.value })
+                        }
+                        aria-pressed={active}
+                        className={`rounded-xl border p-3 text-left transition ${
+                          active
+                            ? "border-indigo-600 bg-indigo-50 ring-2 ring-indigo-100"
+                            : "border-slate-200 hover:border-indigo-300 hover:bg-slate-50"
+                        }`}
+                      >
+                        <p className="text-sm font-bold text-[#172033]">
+                          {t.title}
+                        </p>
+                        <p className="mt-0.5 text-xs text-slate-500">
+                          {t.text}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <div className="grid gap-4 sm:grid-cols-2">
-                <label className="block space-y-1.5">
-                  <span className={label}>Hourly rate</span>
-                  <span className="relative block">
-                    <IndianRupee className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    <input
-                      name="hourlyRate"
-                      type="number"
-                      min="0"
-                      required
-                      value={form.hourlyRate}
-                      onChange={handleChange}
-                      placeholder="500"
-                      className={`${field} pl-9`}
-                    />
-                  </span>
-                </label>
+                {form.pricingType === "hourly" && (
+                  <label className="block space-y-1.5">
+                    <span className={label}>Hourly rate</span>
+                    <span className="relative block">
+                      <IndianRupee className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                      <input
+                        name="hourlyRate"
+                        type="number"
+                        min="1"
+                        required
+                        value={form.hourlyRate}
+                        onChange={handleChange}
+                        placeholder="500"
+                        className={`${field} pl-9`}
+                      />
+                    </span>
+                  </label>
+                )}
+                {form.pricingType === "visit_quote" && (
+                  <label className="block space-y-1.5">
+                    <span className={label}>Visit charge (optional)</span>
+                    <span className="relative block">
+                      <IndianRupee className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                      <input
+                        name="visitCharge"
+                        type="number"
+                        min="0"
+                        value={form.visitCharge}
+                        onChange={handleChange}
+                        placeholder="200, or 0 for a free visit"
+                        className={`${field} pl-9`}
+                      />
+                    </span>
+                  </label>
+                )}
                 <label className="block space-y-1.5">
                   <span className={label}>Years of experience</span>
                   <input
@@ -400,11 +460,33 @@ function ProviderProfile() {
             </p>
 
             <div className="mt-4 border-t border-slate-100 pt-4">
-              <p className="text-xs font-medium text-slate-500">Starting at</p>
-              <p className="text-xl font-extrabold text-[#172033]">
-                ₹{form.hourlyRate || 0}
-                <span className="text-sm font-medium text-slate-500">/hr</span>
-              </p>
+              {(() => {
+                const p = priceLabel({
+                  pricingType: form.pricingType,
+                  hourlyRate: Number(form.hourlyRate) || 0,
+                  visitCharge: Number(form.visitCharge) || 0,
+                });
+                return (
+                  <>
+                    <p className="text-xs font-medium text-slate-500">
+                      {p.kicker}
+                    </p>
+                    <p className="text-xl font-extrabold text-[#172033]">
+                      {p.main}
+                      {p.unit && (
+                        <span className="text-sm font-medium text-slate-500">
+                          {p.unit}
+                        </span>
+                      )}
+                    </p>
+                    {p.sub && (
+                      <p className="text-[11px] font-medium text-slate-500">
+                        {p.sub}
+                      </p>
+                    )}
+                  </>
+                );
+              })()}
             </div>
           </div>
 

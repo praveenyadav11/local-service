@@ -24,6 +24,41 @@ const parseLocation = (lat, lng) => {
   return { type: 'Point', coordinates: [lng, lat] };
 };
 
+const PRICING_TYPES = ['hourly', 'visit_quote', 'on_request'];
+
+const money = (value, name) => {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 1000000) {
+    throw new AppError(`${name} must be a number between 0 and 1000000`, 400);
+  }
+  return value;
+};
+
+const buildPricing = (current, body) => {
+  const pricingType =
+    body.pricingType !== undefined ? body.pricingType : current?.pricingType || 'hourly';
+
+  if (typeof pricingType !== 'string' || !PRICING_TYPES.includes(pricingType)) {
+    throw new AppError('pricingType must be hourly, visit_quote or on_request', 400);
+  }
+
+  let hourlyRate =
+    body.hourlyRate !== undefined ? money(body.hourlyRate, 'hourlyRate') : current?.hourlyRate;
+  let visitCharge =
+    body.visitCharge !== undefined ? money(body.visitCharge, 'visitCharge') : current?.visitCharge ?? 0;
+
+  if (pricingType === 'hourly') {
+    if (!hourlyRate || hourlyRate <= 0) throw new AppError('Hourly rate is required', 400);
+    visitCharge = 0;
+  } else if (pricingType === 'visit_quote') {
+    hourlyRate = 0;
+  } else {
+    hourlyRate = 0;
+    visitCharge = 0;
+  }
+
+  return { pricingType, hourlyRate, visitCharge };
+};
+
 // @desc    Create own provider profile
 // @route   POST /api/providers/profile
 // @access  Provider
@@ -33,7 +68,7 @@ const createProfile = asyncHandler(async (req, res) => {
     throw new AppError('Profile already exists', 409);
   }
 
-    const { category, bio, experienceYears, hourlyRate, city, latitude, longitude } = req.body;
+  const { category, bio, experienceYears, city, latitude, longitude } = req.body;
 
   await checkCategory(category);
 
@@ -42,8 +77,8 @@ const createProfile = asyncHandler(async (req, res) => {
     category,
     bio,
     experienceYears,
-    hourlyRate,
     city,
+    ...buildPricing(null, req.body),
   };
 
   if (latitude !== undefined || longitude !== undefined) {
@@ -59,7 +94,8 @@ const createProfile = asyncHandler(async (req, res) => {
 // @route   PUT /api/providers/profile
 // @access  Provider
 const updateProfile = asyncHandler(async (req, res) => {
-  const { category, bio, experienceYears, hourlyRate, city, latitude, longitude } = req.body;
+  const { category, bio, experienceYears, city, latitude, longitude } = req.body;
+
   const updates = {};
   if (category !== undefined) {
     await checkCategory(category);
@@ -67,12 +103,18 @@ const updateProfile = asyncHandler(async (req, res) => {
   }
   if (bio !== undefined) updates.bio = bio;
   if (experienceYears !== undefined) updates.experienceYears = experienceYears;
-  if (hourlyRate !== undefined) updates.hourlyRate = hourlyRate;
   if (city !== undefined) updates.city = city;
 
-    if (latitude !== undefined || longitude !== undefined) {
+  if (['pricingType', 'hourlyRate', 'visitCharge'].some((k) => req.body[k] !== undefined)) {
+    const current = await ProviderProfile.findOne({ user: req.user._id });
+    if (!current) throw new AppError('Profile not found. Create one first', 404);
+    Object.assign(updates, buildPricing(current, req.body));
+  }
+
+  if (latitude !== undefined || longitude !== undefined) {
     updates.location = parseLocation(latitude, longitude);
   }
+
   const profile = await ProviderProfile.findOneAndUpdate(
     { user: req.user._id },
     updates,
@@ -201,6 +243,8 @@ const getNearbyProviders = asyncHandler(async (req, res) => {
         isVerified: 1,
         ratingAverage: 1,
         ratingCount: 1,
+        pricingType: 1,
+        visitCharge: 1,
         distanceKm: { $round: [{ $divide: ['$distanceMeters', 1000] }, 2] },
       },
     },
