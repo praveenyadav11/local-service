@@ -5,12 +5,25 @@ const notFound = (req, res, next) => {
 };
 
 const errorHandler = (err, req, res, next) => {
+  console.error('BACKEND ERROR:', {
+    method: req.method,
+    url: req.originalUrl,
+    message: err.message,
+    stack: err.stack,
+  });
+
   let error = err;
 
   if (err.code === 11000) {
-    error = new AppError('Duplicate value: that record already exists', 409);
+    error = new AppError(
+      'Duplicate value: that record already exists',
+      409
+    );
   } else if (err.name === 'ValidationError') {
-    const message = Object.values(err.errors).map((e) => e.message).join(', ');
+    const message = Object.values(err.errors)
+      .map((e) => e.message)
+      .join(', ');
+
     error = new AppError(message, 400);
   }
 
@@ -18,8 +31,9 @@ const errorHandler = (err, req, res, next) => {
 
   res.status(statusCode).json({
     success: false,
-    message: error.isOperational ? error.message : 'Something went wrong',
-    ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
+    message: error.isOperational
+      ? error.message
+      : 'Something went wrong',
   });
 };
 
