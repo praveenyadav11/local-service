@@ -1,5 +1,6 @@
 
 const REQUIRED = [
+  'NODE_ENV',
   'MONGO_URI',
   'JWT_SECRET',
   'JWT_EXPIRES_IN',
