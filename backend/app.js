@@ -16,17 +16,10 @@ const notificationRoutes = require('./routes/notificationRoutes');
 const paymentRoutes = require('./routes/paymentRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const allowedOrigins = require('./config/origins');
+
 const app = express();
+app.set('trust proxy', 1);
 
-
-
-// app.use(cors({
-//   origin: [
-//     "http://localhost:5173",
-//     process.env.CLIENT_URL
-//   ],
-//   credentials: true
-// }));
 
 app.use(cors({
   origin: allowedOrigins,
@@ -35,6 +28,8 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
 app.use('/api', apiLimiter);
 app.use('/api/auth/login', authLimiter);
