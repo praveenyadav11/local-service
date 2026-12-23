@@ -19,21 +19,22 @@ const allowedOrigins = require('./config/origins');
 const app = express();
 
 
+
+// app.use(cors({
+//   origin: [
+//     "http://localhost:5173",
+//     process.env.CLIENT_URL
+//   ],
+//   credentials: true
+// }));
+
 app.use(cors({
-  origin: function (origin, callback) {
-    if (!origin || allowedOrigins.includes(origin)) {
-      callback(null, true);
-    } else {
-      callback(new Error("Not allowed by CORS"));
-    }
-  },
-  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization"],
-  credentials: true
+  origin: allowedOrigins,
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
-app.use(helmet());
-app.use(express.json({ limit: '10kb' }));
 
 app.use('/api', apiLimiter);
 app.use('/api/auth/login', authLimiter);
